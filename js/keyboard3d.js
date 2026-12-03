@@ -218,17 +218,20 @@ export function initKeyboard(canvas, getProgress) {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     const target = getProgress();
-    p += (target - p) * (force ? 1 : 1 - Math.pow(0.0015, dt)); // amorti cinématique
+    p += (target - p) * (force ? 1 : 1 - Math.pow(0.02, dt)); // amorti cinématique
     mouse.lerp(mouseT, 0.05);
 
     // explosion décalée couche par couche
-    const order = ['pcb', 'plate', 'switches', 'caps'];
+    // une couche à la fois, du haut vers le bas : la suivante ne bouge
+    // que quand la précédente a fini (aucune couche ne traverse l'autre)
+    const order = ['caps', 'switches', 'plate', 'pcb'];
     order.forEach((k, i) => {
-      const e = smooth(0.05 + i * 0.07, 0.55 + i * 0.07, p);
+      const a = 0.06 + i * 0.2;
+      const e = smooth(a, a + 0.17, p);
       groups[k].position.y = LAYERS[k].y + e * LAYERS[k].lift;
       groups[k].rotation.y = e * 0.04 * (i - 1.5);
     });
-    const ex = smooth(0.05, 0.75, p);
+    const ex = smooth(0.06, 0.9, p);
 
     // flottement léger
     kb.position.y = Math.sin(t * 0.9) * 0.06 * ex;
@@ -239,10 +242,11 @@ export function initKeyboard(canvas, getProgress) {
     const ang = THREE.MathUtils.lerp(0.42, 0.5, ex);
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const needW = THREE.MathUtils.lerp(18.5, 19.5, ex) / 2 / (tanV * camera.aspect * fitW);
-    const needH = THREE.MathUtils.lerp(4.5, 14, ex) / 2 / (tanV * fitH);
+    const stackH = groups.caps.position.y + 2.2; // hauteur réelle de la pile
+    const needH = Math.max(4.5, stackH * 1.05) / 2 / (tanV * fitH);
     const dist = Math.max(needW, needH) * 1.14;
     camera.position.set(Math.sin(-0.25 + ex * 0.2) * dist * Math.cos(ang), Math.sin(ang) * dist, Math.cos(-0.25 + ex * 0.2) * dist * Math.cos(ang));
-    camera.lookAt(0, THREE.MathUtils.lerp(0.6, 4.4, ex), 0);
+    camera.lookAt(0, Math.max(0.6, groups.caps.position.y * 0.5), 0);
 
     // vague RGB qui traverse le clavier
     keys.forEach((k, i) => {

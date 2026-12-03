@@ -44,7 +44,7 @@
 
   <section class="explode" id="explode">
     <div class="explode-stage container">
-      <div class="kb-scene"><div class="kb" id="kb"></div></div>
+      <div class="kb-scene"><canvas id="kb3d" aria-label="Clavier 3D en vue éclatée"></canvas></div>
       <div class="explode-copy">
         <span class="eyebrow">Exploded view</span>
         <h2 class="h-section">Ce qu'il y a <span class="accent">sous tes doigts.</span></h2>
@@ -127,6 +127,7 @@
     </div>
   </section>
 
+  <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js", "three/addons/": "./assets/vendor/addons/" } }</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

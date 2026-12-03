@@ -1,5 +1,9 @@
 // Hero : un vortex de particules en WebGL (Three.js), réactif à la souris et au scroll.
-import * as THREE from '../assets/vendor/three.module.min.js';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export function initVortex(canvas) {
   if (!canvas) return;
@@ -17,7 +21,7 @@ export function initVortex(canvas) {
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
   camera.position.set(0, 1.6, 9);
 
-  const COUNT = isMobile ? 9000 : 22000;
+  const COUNT = isMobile ? 14000 : 38000;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(COUNT * 3); // r, y, angle0
   const rnd = new Float32Array(COUNT * 3); // speed, size, colorMix
@@ -34,7 +38,7 @@ export function initVortex(canvas) {
     pos[i * 3 + 1] = y;
     pos[i * 3 + 2] = angle;
     rnd[i * 3] = 0.6 + Math.random() * 0.8;
-    rnd[i * 3 + 1] = Math.random() < 0.04 ? 2.6 + Math.random() * 2 : 0.6 + Math.random() * 1.2;
+    rnd[i * 3 + 1] = Math.random() < 0.03 ? 2.2 + Math.random() * 1.6 : 0.35 + Math.random() * 0.8;
     rnd[i * 3 + 2] = t;
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -85,7 +89,7 @@ export function initVortex(canvas) {
         float s = smoothstep(0.5, 0.0, d);
         vec3 col = mix(uC2, uC1, smoothstep(0.0, 0.35, vMix));
         col = mix(col, uC3, smoothstep(0.55, 1.0, vMix));
-        gl_FragColor = vec4(col, s * s * vAlpha);
+        gl_FragColor = vec4(col, s * s * vAlpha * 0.85);
       }`,
   });
 
@@ -102,6 +106,13 @@ export function initVortex(canvas) {
   ring.position.y = -2.2;
   scene.add(ring);
 
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), isMobile ? 0.45 : 0.6, 0.55, 0.25);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
   const target = new THREE.Vector2();
   addEventListener('pointermove', (e) => {
     target.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5);
@@ -110,6 +121,7 @@ export function initVortex(canvas) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false);
+    composer.setSize(w, h);
     camera.aspect = w / h;
     camera.position.z = w < h ? 13 : 9;
     points.position.x = ring.position.x = w > 1000 ? 2.6 : 0;
@@ -122,17 +134,20 @@ export function initVortex(canvas) {
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
 
   const clock = new THREE.Clock();
+  let scrollS = 0;
   (function loop() {
     requestAnimationFrame(loop);
     if (!visible) return;
     const t = clock.getElapsedTime();
     uniforms.uTime.value = t;
     uniforms.uMouse.value.lerp(target, 0.05);
-    uniforms.uScroll.value = Math.min(1, scrollY / innerHeight);
+    scrollS += (Math.min(1, scrollY / innerHeight) - scrollS) * 0.07;
+    uniforms.uScroll.value = scrollS;
     points.rotation.y = t * 0.05;
     ring.scale.setScalar(1 + Math.sin(t * 2) * 0.04);
     camera.position.x += (uniforms.uMouse.value.x * 1.4 - camera.position.x) * 0.05;
+    camera.position.y = 1.6 + Math.sin(t * 0.25) * 0.35 - uniforms.uMouse.value.y * 0.6;
     camera.lookAt(0, 0, 0);
-    renderer.render(scene, camera);
+    composer.render();
   })();
 }

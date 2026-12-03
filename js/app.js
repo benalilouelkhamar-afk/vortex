@@ -237,51 +237,21 @@ function reveal(root = document) {
 function explodedKeyboard() {
   const sec = $('#explode');
   if (!sec) return;
-  const rows = [
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1],
-    [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1],
-    [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.25, 1],
-    [2.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.75, 1, 1],
-    [1.25, 1.25, 1.25, 6.25, 1, 1, 1, 1, 1],
-  ];
-  const legends = [
-    ['ESC', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '⌫', '~'],
-    ['TAB', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\', 'DEL'],
-    ['CAPS', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", 'ENTER', 'PGUP'],
-    ['SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', 'SHIFT', '▲', 'PGDN'],
-    ['CTRL', 'WIN', 'ALT', '', 'ALT', 'FN', '◀', '▼', '▶'],
-  ];
-  const acc = new Set(['ESC', 'ENTER', 'W', 'A', 'S', 'D']);
-  const lite = new Set(['TAB', 'CAPS', 'SHIFT', 'CTRL', 'WIN', 'ALT', 'FN', '⌫', '~', 'DEL', 'PGUP', 'PGDN', '▲', '◀', '▼', '▶', '']);
-  const hues = ['#ff6a1a', '#ff2d3d', '#ff9a3d', '#ffd23d', '#ff6a1a'];
-  const grid = (cls, withLegend) => `<div class="kb-grid ${cls}">${rows.map((r, ri) => `<div class="kb-row">${r.map((w, ki) => {
-    const lg = legends[ri][ki];
-    const k = withLegend ? (acc.has(lg) ? 'acc' : lite.has(lg) ? 'lite' : '') : '';
-    return `<div class="kb-key ${k}" style="width:calc(var(--u) * ${w});--rgb:${hues[(ri + ki) % 5]}"><i>${withLegend ? lg : ''}</i></div>`;
-  }).join('')}</div>`).join('')}</div>`;
-
-  $('#kb').innerHTML = `
-    <div class="kb-layer kb-case" style="--i:0"></div>
-    <div class="kb-layer kb-pcb" style="--i:1"></div>
-    <div class="kb-layer kb-plate" style="--i:2"></div>
-    <div class="kb-layer" style="--i:3">${grid('kb-switch', false)}</div>
-    <div class="kb-layer" style="--i:4">${grid('kb-caps', true)}</div>`;
-
   const steps = $$('.explode-steps li');
+  let raw = 0;
   const update = () => {
     const r = sec.getBoundingClientRect();
-    const total = sec.offsetHeight - innerHeight;
-    const raw = Math.min(1, Math.max(0, -r.top / total));
-    // 0 → 0.15 : assemblé · 0.15 → 0.7 : explosion · 0.7 → 1 : tient
-    const p = Math.min(1, Math.max(0, (raw - 0.12) / 0.55));
-    const eased = 1 - Math.pow(1 - p, 3);
-    sec.style.setProperty('--p', eased.toFixed(4));
-    const active = Math.min(steps.length - 1, Math.floor(raw * steps.length));
+    raw = Math.min(1, Math.max(0, -r.top / (sec.offsetHeight - innerHeight)));
+    sec.style.setProperty('--p', raw.toFixed(4));
+    const active = Math.min(steps.length - 1, Math.floor(raw * 1.15 * steps.length));
     steps.forEach((s, i) => s.classList.toggle('on', i === active));
   };
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
   update();
+  import('./keyboard3d.js')
+    .then((m) => document.fonts.ready.then(() => m.initKeyboard($('#kb3d'), () => raw)))
+    .catch((e) => console.error(e));
 }
 
 function setupBuilder() {
@@ -423,8 +393,27 @@ function product() {
   $('#related').innerHTML = related.map(card).join('');
 }
 
+// ---------------------------------------------------------------- smooth scroll
+async function smoothScroll() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(pointer:fine)').matches) return;
+  try {
+    const { default: Lenis } = await import('../assets/vendor/lenis.mjs');
+    const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.95 });
+    (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now());
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href*="#"]');
+      if (!a) return;
+      const url = new URL(a.href);
+      if (url.pathname !== location.pathname || !url.hash) return;
+      const el = document.querySelector(url.hash);
+      if (el) { e.preventDefault(); lenis.scrollTo(el, { offset: -20, duration: 1.6 }); }
+    });
+  } catch (e) { /* le scroll natif reste */ }
+}
+
 // ---------------------------------------------------------------- boot
 shell();
+smoothScroll();
 renderCart();
 if (page === 'home') home();
 if (page === 'shop') shop();

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boutique — VORTEX MA Gaming Store</title>
+  <meta name="description" content="Toute la boutique Vortex MA : souris, claviers, casques, manettes et tapis gaming.">
+  <meta name="theme-color" content="#060608">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="shop">
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Boutique</span>
+      <h1 class="h-display" style="margin-top:16px">THE <span class="accent">ARMORY</span></h1>
+      <p class="muted" style="max-width:480px;margin-top:18px" id="shop-count"></p>
+    </div>
+  </section>
+  <div class="toolbar">
+    <div class="container">
+      <div class="filters" id="filters"></div>
+      <div style="display:flex;gap:10px">
+        <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Rechercher…" aria-label="Rechercher"></label>
+        <select class="select" id="sort" aria-label="Trier">
+          <option value="featured">Populaires</option>
+          <option value="asc">Prix ↑</option>
+          <option value="desc">Prix ↓</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <main class="container" style="padding-bottom:80px">
+    <div class="grid" id="shop-grid"></div>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

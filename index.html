@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VORTEX MA — Gaming Store · Level Up Your Game</title>
+  <meta name="description" content="Vortex MA : souris, claviers, casques, manettes et tapis gaming. Livraison partout au Maroc. Commande sur WhatsApp ou en DM.">
+  <meta name="theme-color" content="#060608">
+  <meta property="og:title" content="VORTEX MA — Gaming Store">
+  <meta property="og:description" content="Gaming Gear • Setup • Performance. Livraison partout au Maroc.">
+  <meta property="og:image" content="assets/img/products/x68-pro-he.jpg">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="home">
+
+  <section class="hero">
+    <canvas id="vortex-canvas" aria-hidden="true"></canvas>
+    <div class="container hero-content">
+      <span class="eyebrow">Gaming Gear · Setup · Performance</span>
+      <h1 class="h-display hero-title">
+        <span class="line"><span class="outline">LEVEL UP</span></span>
+        <span class="line"><span>YOUR <span class="fill-o">GAME</span></span></span>
+      </h1>
+      <p class="hero-sub">Souris, claviers, casques et manettes sélectionnés pour les vrais setups. Commande en 1 minute sur WhatsApp, livraison partout au Maroc.</p>
+      <div class="hero-cta">
+        <a href="boutique.html" class="btn">Explorer la boutique</a>
+        <a href="#setup" class="btn btn-ghost">Construire mon setup</a>
+      </div>
+    </div>
+    <div class="container hero-meta">
+      <span class="hero-chip"><span class="dot"></span> Livraison partout au Maroc 🇲🇦</span>
+      <span class="scroll-hint hide-sm">Scroll <i></i></span>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>ATTACK SHARK</span><span>RAZER</span><span>GAMESIR</span><span>RAIKU</span><span>ATK GEAR</span><span>ZIYOULANG</span>
+      <span>ATTACK SHARK</span><span>RAZER</span><span>GAMESIR</span><span>RAIKU</span><span>ATK GEAR</span><span>ZIYOULANG</span>
+    </div>
+  </div>
+
+  <section class="explode" id="explode">
+    <div class="explode-stage container">
+      <div class="kb-scene"><div class="kb" id="kb"></div></div>
+      <div class="explode-copy">
+        <span class="eyebrow">Exploded view</span>
+        <h2 class="h-section">Ce qu'il y a <span class="accent">sous tes doigts.</span></h2>
+        <ol class="explode-steps">
+          <li><b>01</b><div><strong>Keycaps double-shot</strong><span>Legends qui ne s'effacent jamais.</span></div></li>
+          <li><b>02</b><div><strong>Switches Hall Effect</strong><span>Aimants + Rapid Trigger : activation réglable au dixième de mm.</span></div></li>
+          <li><b>03</b><div><strong>Plate</strong><span>Rigidité et son propre, frappe stable.</span></div></li>
+          <li><b>04</b><div><strong>PCB haute fréquence</strong><span>Latence minimale pour les FPS.</span></div></li>
+          <li><b>05</b><div><strong>Boîtier</strong><span>Compact 65%, plus de place pour viser.</span></div></li>
+        </ol>
+        <div class="explode-progress"><i></i></div>
+        <a href="produit.html?id=attack-shark-x68-pro-he" class="btn" style="margin-top:26px">Voir le X68 Pro HE</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div><span class="eyebrow">Catégories</span><h2 class="h-section">Choisis ton arme.</h2></div>
+        <p>Tout ce qu'il faut pour un setup propre : du clic au son.</p>
+      </div>
+      <div class="cats" id="cats"></div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="container">
+      <div class="section-head">
+        <div><span class="eyebrow">Drops du moment</span><h2 class="h-section">Les favoris <span class="accent">Vortex.</span></h2></div>
+        <a href="boutique.html" class="btn btn-ghost">Tout voir</a>
+      </div>
+      <div class="grid" id="featured"></div>
+    </div>
+  </section>
+
+  <section class="section" id="setup" style="background:var(--bg-2)">
+    <div class="container">
+      <div class="section-head">
+        <div><span class="eyebrow">Setup Builder</span><h2 class="h-section">Compose ton setup<br>en 3 clics.</h2></div>
+        <p>Choisis ta souris, ton clavier et ton casque. On calcule tout, tu commandes en une fois.</p>
+      </div>
+      <div class="builder" id="builder">
+        <div class="builder-slots" id="builder-slots"></div>
+        <div class="builder-preview">
+          <div class="bp-stack" id="bp-stack"></div>
+          <div class="bp-total"><div><div class="muted" id="bp-count"></div><strong id="bp-total"></strong></div><span class="eyebrow">Ton setup</span></div>
+          <button class="btn btn-block" id="bp-add">Ajouter le setup au panier</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="why">
+        <div class="why-item reveal"><b>01</b><h3>Livraison partout au Maroc</h3><p>De Tanger à Laâyoune, ton matos arrive chez toi.</p></div>
+        <div class="why-item reveal"><b>02</b><h3>Testé en vrai setup</h3><p>Chaque produit est déballé et filmé sur un vrai bureau gaming avant d'être proposé.</p></div>
+        <div class="why-item reveal"><b>03</b><h3>Commande en 1 minute</h3><p>Panier → WhatsApp ou DM Instagram. Simple, rapide, humain.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="container">
+      <div class="section-head">
+        <div><span class="eyebrow">@vortex___ma</span><h2 class="h-section">Sur le feed.</h2></div>
+        <a href="https://instagram.com/vortex___ma" target="_blank" rel="noopener" class="btn btn-ghost">Suivre sur Instagram</a>
+      </div>
+      <div class="insta" id="insta"></div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="container">
+      <div class="cta-band reveal">
+        <h2>Ton prochain clutch commence ici.</h2>
+        <a href="boutique.html" class="btn">Shop maintenant</a>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

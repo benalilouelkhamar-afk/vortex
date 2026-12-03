@@ -79,9 +79,40 @@ export function initKeyboard(canvas, getProgress) {
   // sol qui ne reçoit que l'ombre
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.55 }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.02;
+  ground.position.y = -0.03;
   ground.receiveShadow = true;
   scene.add(ground);
+
+  // tapis XXL à motif topographique (comme sur les setups Vortex)
+  const mat = new THREE.Mesh(
+    new RoundedBoxGeometry(46, 0.06, 22, 3, 0.03),
+    new THREE.MeshStandardMaterial({ map: topoTexture(), roughness: 0.92, metalness: 0 })
+  );
+  mat.position.set(-4, -0.02, 2);
+  mat.receiveShadow = true;
+  scene.add(mat);
+
+  // décor de fond (rendu dans la scène : le bloom rend le canvas opaque)
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.MeshBasicMaterial({ map: backdropTexture(), toneMapped: false, depthWrite: false }));
+  backdrop.position.set(0, 12, -30);
+  scene.add(backdrop);
+
+  // poussière lumineuse qui flotte dans le faisceau
+  const DUST = mobile ? 260 : 520;
+  const dustPos = new Float32Array(DUST * 3), dustSeed = new Float32Array(DUST);
+  for (let i = 0; i < DUST; i++) {
+    dustPos[i * 3] = (Math.random() - 0.5) * 34;
+    dustPos[i * 3 + 1] = Math.random() * 14;
+    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 18 - 2;
+    dustSeed[i] = Math.random() * 100;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+    map: dotTexture(), size: 0.09, sizeAttenuation: true, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0xffa060, opacity: 0.75, toneMapped: false,
+  }));
+  scene.add(dust);
 
   const kb = new THREE.Group();
   scene.add(kb);
@@ -278,6 +309,14 @@ export function initKeyboard(canvas, getProgress) {
     caps.forEach((c) => { c.userData.press *= 0.82; c.position.y = -c.userData.press * 0.16; });
 
     rim.intensity = 22 + Math.sin(t * 1.4) * 5;
+    const dp = dustGeo.attributes.position;
+    for (let i = 0; i < DUST; i++) {
+      let y = dp.getY(i) + dt * 0.18;
+      if (y > 14) y = 0;
+      dp.setY(i, y);
+      dp.setX(i, dp.getX(i) + Math.sin(t * 0.3 + dustSeed[i]) * dt * 0.05);
+    }
+    dp.needsUpdate = true;
     composer.render();
   }
 
@@ -375,5 +414,84 @@ function pcbTexture(keys, W, D) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  return tex;
+}
+
+function dotTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+// lignes de niveau (marching squares sur un champ de bruit lisse)
+function topoTexture() {
+  const W = 3072, H = 1468, GX = 300, GY = 144;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#121216'; x.fillRect(0, 0, W, H);
+  const blobs = Array.from({ length: 16 }, () => ({ x: Math.random() * GX, y: Math.random() * GY, r: 10 + Math.random() * 28, a: (Math.random() - 0.4) * 2 }));
+  const f = (i, j) => blobs.reduce((s, b) => s + b.a * Math.exp(-((i - b.x) ** 2 + (j - b.y) ** 2) / (b.r * b.r)), 0) + Math.sin(i * 0.05) * 0.15 + Math.cos(j * 0.07 + i * 0.02) * 0.15;
+  const field = [];
+  for (let j = 0; j <= GY; j++) { field[j] = []; for (let i = 0; i <= GX; i++) field[j][i] = f(i, j); }
+  const sx = W / GX, sy = H / GY;
+  x.lineWidth = 3; x.lineCap = 'round';
+  for (let lvl = -1.6; lvl <= 1.8; lvl += 0.14) {
+    x.strokeStyle = Math.abs(lvl % 0.7) < 0.08 ? 'rgba(235,235,240,.55)' : 'rgba(235,235,240,.3)';
+    x.beginPath();
+    for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+      const a = field[j][i], b = field[j][i + 1], cc = field[j + 1][i + 1], d = field[j + 1][i];
+      const pts = [];
+      const edge = (v1, v2, x1, y1, x2, y2) => { if ((v1 < lvl) !== (v2 < lvl)) { const t = (lvl - v1) / (v2 - v1); pts.push([(x1 + (x2 - x1) * t) * sx, (y1 + (y2 - y1) * t) * sy]); } };
+      edge(a, b, i, j, i + 1, j); edge(b, cc, i + 1, j, i + 1, j + 1); edge(d, cc, i, j + 1, i + 1, j + 1); edge(a, d, i, j, i, j + 1);
+      if (pts.length >= 2) { x.moveTo(pts[0][0], pts[0][1]); x.lineTo(pts[1][0], pts[1][1]); }
+      if (pts.length === 4) { x.moveTo(pts[2][0], pts[2][1]); x.lineTo(pts[3][0], pts[3][1]); }
+    }
+    x.stroke();
+  }
+  // petit logo cousu dans le coin
+  x.fillStyle = 'rgba(255,106,26,.85)';
+  x.font = '900 46px "Unbounded", sans-serif';
+  x.fillText('VORTEX', W - 300, H - 50);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function backdropTexture() {
+  const W = 2400, H = 1200;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#060608'; x.fillRect(0, 0, W, H);
+  let g = x.createRadialGradient(W * 0.55, H * 0.62, 0, W * 0.55, H * 0.62, W * 0.42);
+  g.addColorStop(0, 'rgba(255,106,26,.30)'); g.addColorStop(0.45, 'rgba(255,70,10,.08)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  g = x.createRadialGradient(W * 0.12, H * 0.1, 0, W * 0.12, H * 0.1, W * 0.35);
+  g.addColorStop(0, 'rgba(79,125,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // grille fine
+  x.strokeStyle = 'rgba(255,255,255,.05)'; x.lineWidth = 2;
+  for (let i = 0; i < W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let j = 0; j < H; j += 60) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+  // grand logo en contour
+  x.font = '900 520px "Unbounded", sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.09)';
+  x.strokeText('VORTEX', W * 0.52, H * 0.42);
+  const lg = x.createLinearGradient(0, H * 0.2, 0, H * 0.65);
+  lg.addColorStop(0, 'rgba(255,106,26,.13)'); lg.addColorStop(1, 'rgba(255,106,26,0)');
+  x.fillStyle = lg; x.fillText('VORTEX', W * 0.52, H * 0.42);
+  // vignette
+  g = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.85)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

@@ -37,7 +37,8 @@ const LAYERS = {
 
 const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
-export function initKeyboard(canvas, getProgress) {
+export function initKeyboard(canvas, getProgress, opts = {}) {
+  const hero = !!opts.hero;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -196,7 +197,10 @@ export function initKeyboard(canvas, getProgress) {
     composer.setSize(w, h);
     camera.aspect = w / h;
     // le clavier occupe la partie gauche (desktop) ou basse (mobile) du cadre
-    if (w > 1080) { camera.setViewOffset(w, h, w * 0.2, 0, w, h); fitW = 0.6; fitH = 1; }
+    if (hero) {
+      if (w > 1080) { camera.setViewOffset(w, h, -w * 0.22, -h * 0.04, w, h); fitW = 0.52; fitH = 1; }
+      else { camera.setViewOffset(w, h, 0, -h * 0.3, w, h); fitW = 0.8; fitH = 0.35; }
+    } else if (w > 1080) { camera.setViewOffset(w, h, w * 0.2, 0, w, h); fitW = 0.6; fitH = 1; }
     else { camera.setViewOffset(w, h, 0, -h * 0.17, w, h); fitW = 1; fitH = 0.62; }
     camera.updateProjectionMatrix();
   }
@@ -218,7 +222,14 @@ export function initKeyboard(canvas, getProgress) {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     const target = getProgress();
-    p += (target - p) * (force ? 1 : 1 - Math.pow(0.02, dt)); // amorti cinématique
+    // vitesse plafonnée : même si on scrolle vite, les couches se séparent
+    // une par une, à un rythme constant (≈ 1,2 s par couche)
+    if (force) p = target;
+    else {
+      const d = target - p;
+      const step = Math.min(Math.abs(d) * (1 - Math.pow(0.03, dt)), 0.17 * dt);
+      p += Math.sign(d) * step;
+    }
     mouse.lerp(mouseT, 0.05);
 
     // explosion décalée couche par couche
@@ -227,7 +238,7 @@ export function initKeyboard(canvas, getProgress) {
     const order = ['caps', 'switches', 'plate', 'pcb'];
     order.forEach((k, i) => {
       const a = 0.06 + i * 0.2;
-      const e = smooth(a, a + 0.17, p);
+      const e = smooth(a, a + 0.13, p); // puis une pause avant la couche suivante
       groups[k].position.y = LAYERS[k].y + e * LAYERS[k].lift;
       groups[k].rotation.y = e * 0.04 * (i - 1.5);
     });
@@ -235,7 +246,8 @@ export function initKeyboard(canvas, getProgress) {
 
     // flottement léger
     kb.position.y = Math.sin(t * 0.9) * 0.06 * ex;
-    kb.rotation.y = -0.35 + ex * 0.55 + mouse.x * 0.25;
+    kb.rotation.y = hero ? -0.45 + Math.sin(t * 0.35) * 0.22 + mouse.x * 0.3 : -0.35 + ex * 0.55 + mouse.x * 0.25;
+    if (hero) kb.position.y = Math.sin(t * 1.1) * 0.12;
     kb.rotation.x = mouse.y * 0.06;
 
     // caméra : plan rasant → plongée 3/4 qui recule

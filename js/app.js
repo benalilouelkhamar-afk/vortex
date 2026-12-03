@@ -298,8 +298,60 @@ function setupBuilder() {
   draw();
 }
 
+function heroVisual() {
+  const box = $('#hero-visual');
+  const allowed = ['vortex', 'clavier', 'galerie', 'cinema'];
+  const q = new URLSearchParams(location.search).get('hero');
+  const hero = allowed.includes(q) ? q : STORE.hero;
+  document.body.dataset.hero = hero;
+
+  if (hero === 'vortex') {
+    box.innerHTML = '<canvas id="vortex-canvas"></canvas>';
+    import('./vortex.js').then((m) => m.initVortex($('#vortex-canvas'))).catch(() => {});
+  }
+
+  if (hero === 'clavier') {
+    box.innerHTML = '<canvas id="hero3d"></canvas>';
+    import('./keyboard3d.js').then((m) => document.fonts.ready.then(() => m.initKeyboard($('#hero3d'), () => 0, { hero: true }))).catch(() => {});
+  }
+
+  if (hero === 'galerie') {
+    const items = PRODUCTS.slice(0, 10);
+    box.innerHTML = `<div class="ring-stage"><div class="ring" style="--n:${items.length}">${items.map((p, i) => `
+      <a class="ring-item" href="produit.html?id=${p.id}" style="--i:${i}"><img src="${p.img}" alt=""><span>${p.name.replace(/ — .*/, '')}<b>${money(p.price)}</b></span></a>`).join('')}</div></div>`;
+    const ring = $('.ring', box);
+    let rot = 0, vel = 0.12, tx = 0, ty = 0, mx = 0, my = 0;
+    addEventListener('pointermove', (e) => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; }, { passive: true });
+    (function loop() {
+      mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
+      rot += vel + mx * 0.25;
+      ring.style.transform = `rotateX(${-8 - my * 8}deg) rotateY(${rot}deg)`;
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  if (hero === 'cinema') {
+    const items = ['attack-shark-x68-pro-he', 'razer-blackshark-v2-x', 'gamesir-kaleid', 'raiku-gk68', 'attack-shark-x11-red', 'attack-shark-l80-pro'].map(findProduct);
+    box.innerHTML = `<div class="cine">${items.map((p, i) => `<div class="cine-slide ${i ? '' : 'on'}"><img src="${p.img}" alt=""></div>`).join('')}
+      <div class="cine-info"><span class="cine-count">01 / ${String(items.length).padStart(2, '0')}</span><a class="cine-name" href="produit.html?id=${items[0].id}">${items[0].name}</a><span class="cine-price">${money(items[0].price)}</span></div>
+      <div class="cine-bars">${items.map(() => '<i><b></b></i>').join('')}</div></div>`;
+    let i = 0;
+    const slides = $$('.cine-slide', box), bars = $$('.cine-bars i', box);
+    const show = (n) => {
+      slides.forEach((s, k) => s.classList.toggle('on', k === n));
+      bars.forEach((b, k) => { b.classList.toggle('done', k < n); b.classList.toggle('on', k === n); });
+      $('.cine-count', box).textContent = `${String(n + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`;
+      const name = $('.cine-name', box);
+      name.textContent = items[n].name; name.href = `produit.html?id=${items[n].id}`;
+      $('.cine-price', box).textContent = money(items[n].price);
+    };
+    show(0);
+    setInterval(() => { i = (i + 1) % items.length; show(i); }, 5000);
+  }
+}
+
 function home() {
-  import('./vortex.js').then((m) => m.initVortex($('#vortex-canvas'))).catch(() => {});
+  heroVisual();
   $('#cats').innerHTML = CATEGORIES.map((c) => `
     <a class="cat reveal" href="boutique.html?cat=${c.id}">${I[c.icon]}${I.arrow}
       <h3>${c.label}</h3><span>${PRODUCTS.filter((p) => p.cat === c.id).length} produit(s)</span></a>`).join('');

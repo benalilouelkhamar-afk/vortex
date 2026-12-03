@@ -251,16 +251,16 @@ export function initKeyboard(canvas, getProgress) {
       const a = 0.06 + i * 0.2;
       const e = smooth(a, a + 0.13, p); // puis une pause avant la couche suivante
       groups[k].position.y = LAYERS[k].y + e * LAYERS[k].lift;
-      groups[k].rotation.y = e * 0.04 * (i - 1.5);
     });
     const ex = smooth(0.06, 0.9, p);
 
     // flottement léger
     // dans le hero : le clavier flotte et se balance ; ensuite il se pose
     const sway = 1 - k;
-    kb.position.y = Math.sin(t * 1.1) * 0.12 * sway + Math.sin(t * 0.9) * 0.06 * ex;
-    kb.rotation.y = THREE.MathUtils.lerp(-0.45 + Math.sin(t * 0.35) * 0.22, -0.35 + ex * 0.55, k) + mouse.x * 0.28;
-    kb.rotation.x = mouse.y * 0.06;
+    kb.position.y = Math.sin(t * 0.8) * 0.05 * sway; // respiration très légère
+    // angle fixe : pas de rotation automatique, juste une légère parallaxe souris
+    kb.rotation.y = -0.3 + mouse.x * 0.06;
+    kb.rotation.x = mouse.y * 0.02;
 
     // caméra : plan rasant → plongée 3/4 qui recule
     const ang = THREE.MathUtils.lerp(0.42, 0.5, ex);
@@ -269,7 +269,7 @@ export function initKeyboard(canvas, getProgress) {
     const stackH = groups.caps.position.y + 2.2; // hauteur réelle de la pile
     const needH = Math.max(4.5, stackH * 1.05) / 2 / (tanV * fitH);
     const dist = Math.max(needW, needH) * 1.14;
-    camera.position.set(Math.sin(-0.25 + ex * 0.2) * dist * Math.cos(ang), Math.sin(ang) * dist, Math.cos(-0.25 + ex * 0.2) * dist * Math.cos(ang));
+    camera.position.set(Math.sin(-0.2) * dist * Math.cos(ang), Math.sin(ang) * dist, Math.cos(-0.2) * dist * Math.cos(ang));
     camera.lookAt(0, Math.max(0.6, groups.caps.position.y * 0.5), 0);
 
     // vague RGB qui traverse le clavier

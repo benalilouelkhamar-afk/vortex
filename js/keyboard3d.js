@@ -205,7 +205,7 @@ export function initKeyboard(canvas, getProgress) {
     const { w, h } = size;
     const L = w > 1080
       ? { ax: -0.22, ay: -0.04, afw: 0.64, afh: 1, bx: 0.2, by: 0, bfw: 0.6, bfh: 1 }
-      : { ax: 0, ay: -0.37, afw: 0.85, afh: 0.28, bx: 0, by: -0.17, bfw: 1, bfh: 0.62 };
+      : { ax: 0, ay: -0.04, afw: 1, afh: 0.3, bx: 0, by: -0.15, bfw: 1, bfh: 0.66 };
     const m = THREE.MathUtils.lerp;
     camera.setViewOffset(w, h, w * m(L.ax, L.bx, k), h * m(L.ay, L.by, k), w, h);
     fitW = m(L.afw, L.bfw, k); fitH = m(L.afh, L.bfh, k);
@@ -233,39 +233,28 @@ export function initKeyboard(canvas, getProgress) {
     intro += (prog.intro - intro) * (force ? 1 : 1 - Math.pow(0.004, dt));
     const k = smooth(0, 1, intro);
     frameLayout(k);
-    // vitesse plafonnée : même si on scrolle vite, les couches se séparent
-    // une par une, à un rythme constant (≈ 1,2 s par couche)
-    if (force) p = target;
-    else {
-      const d = target - p;
-      const step = Math.min(Math.abs(d) * (1 - Math.pow(0.03, dt)), 0.17 * dt);
-      p += Math.sign(d) * step;
-    }
+    // amorti doux, sans palier : le mouvement reste continu
+    p += (target - p) * (force ? 1 : 1 - Math.pow(0.05, dt));
     mouse.lerp(mouseT, 0.05);
 
-    // explosion décalée couche par couche
-    // une couche à la fois, du haut vers le bas : la suivante ne bouge
-    // que quand la précédente a fini (aucune couche ne traverse l'autre)
-    const order = ['caps', 'switches', 'plate', 'pcb'];
-    order.forEach((k, i) => {
-      const a = 0.06 + i * 0.2;
-      const e = smooth(a, a + 0.13, p); // puis une pause avant la couche suivante
-      groups[k].position.y = LAYERS[k].y + e * LAYERS[k].lift;
-    });
-    const ex = smooth(0.06, 0.9, p);
+    // toutes les couches se séparent en même temps, d'un seul mouvement.
+    // chaque couche monte proportionnellement à sa hauteur → les écarts
+    // ne font que grandir, aucune couche ne traverse l'autre
+    const ex = smooth(0.05, 0.8, p);
+    ['pcb', 'plate', 'switches', 'caps'].forEach((k) => { groups[k].position.y = LAYERS[k].y + ex * LAYERS[k].lift; });
 
     // flottement léger
     // dans le hero : le clavier flotte et se balance ; ensuite il se pose
     const sway = 1 - k;
     kb.position.y = Math.sin(t * 0.8) * 0.05 * sway; // respiration très légère
     // angle fixe : pas de rotation automatique, juste une légère parallaxe souris
-    kb.rotation.y = -0.3 + mouse.x * 0.06;
+    kb.rotation.y = (mobile ? -0.95 : -0.3) + mouse.x * 0.06; // mobile : vue 3/4, le clavier remplit l'écran
     kb.rotation.x = mouse.y * 0.02;
 
     // caméra : plan rasant → plongée 3/4 qui recule
-    const ang = THREE.MathUtils.lerp(0.42, 0.5, ex);
+    const ang = mobile ? THREE.MathUtils.lerp(0.6, 0.62, ex) : THREE.MathUtils.lerp(0.42, 0.5, ex);
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const needW = THREE.MathUtils.lerp(18.5, 19.5, ex) / 2 / (tanV * camera.aspect * fitW);
+    const needW = (mobile ? THREE.MathUtils.lerp(15.5, 15.5, ex) : THREE.MathUtils.lerp(18.5, 19.5, ex)) / 2 / (tanV * camera.aspect * fitW);
     const stackH = groups.caps.position.y + 2.2; // hauteur réelle de la pile
     const needH = Math.max(4.5, stackH * 1.05) / 2 / (tanV * fitH);
     const dist = Math.max(needW, needH) * 1.14;

@@ -243,8 +243,7 @@ function explodedKeyboard() {
     const r = sec.getBoundingClientRect();
     prog.intro = Math.min(1, Math.max(0, 1 - r.top / innerHeight));
     prog.p = Math.min(1, Math.max(0, -r.top / (sec.offsetHeight - innerHeight)));
-    // même découpage que l'animation 3D : 01 keycaps … 04 PCB, puis 05 boîtier
-    const active = Math.min(steps.length - 1, Math.max(0, Math.floor((prog.p - 0.06) / 0.2)));
+    const active = Math.min(steps.length - 1, Math.floor(prog.p * steps.length));
     steps.forEach((s, i) => s.classList.toggle('on', i === active));
     sec.style.setProperty('--p', prog.p.toFixed(4));
   };

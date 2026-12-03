@@ -251,7 +251,7 @@ function explodedKeyboard() {
   addEventListener('resize', update);
   update();
   import('./keyboard3d.js')
-    .then((m) => document.fonts.ready.then(() => m.initKeyboard($('#kb3d'), () => prog)))
+    .then((m) => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]).then(() => m.initKeyboard($('#kb3d'), () => prog)))
     .catch((e) => console.error(e));
 }
 

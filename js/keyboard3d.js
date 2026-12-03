@@ -45,7 +45,7 @@ export function initKeyboard(canvas, getProgress) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch (e) { return false; }
   const mobile = matchMedia('(max-width: 820px)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
   renderer.shadowMap.enabled = true;
@@ -64,7 +64,7 @@ export function initKeyboard(canvas, getProgress) {
   const key = new THREE.DirectionalLight(0xfff1e0, 1.5);
   key.position.set(-6, 14, 8);
   key.castShadow = true;
-  key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+  key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
   key.shadow.bias = -0.0004;
   key.shadow.radius = 6;
@@ -178,7 +178,7 @@ export function initKeyboard(canvas, getProgress) {
   const n = keys.length;
   const housingBottom = new THREE.InstancedMesh(new RoundedBoxGeometry(0.72, 0.26, 0.72, 2, 0.04), new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.6 }), n);
   const housingTop = new THREE.InstancedMesh(new RoundedBoxGeometry(0.7, 0.22, 0.7, 2, 0.06),
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0, transmission: mobile ? 0 : 0.9, thickness: 0.4, transparent: mobile, opacity: mobile ? 0.45 : 1, ior: 1.45 }), n);
+    new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.1, metalness: 0, transparent: true, opacity: 0.4, depthWrite: false }), n);
   const stemA = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.24, 0.07), new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.35, emissive: 0xff4a00, emissiveIntensity: 0.25 }), n);
   const stemB = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.24, 0.26), stemA.material, n);
   const magnet = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 20), new THREE.MeshStandardMaterial({ color: 0xd8dbe2, metalness: 1, roughness: 0.2 }), n);
@@ -320,9 +320,12 @@ export function initKeyboard(canvas, getProgress) {
     composer.render();
   }
 
+  // compile les shaders avant la 1re image, puis fondu d'apparition
+  renderer.compile(scene, camera);
+  let first = true;
   (function loop() {
     requestAnimationFrame(loop);
-    if (visible) frame_();
+    if (visible) { frame_(); if (first) { first = false; canvas.classList.add('ready'); window.__kbReady = performance.now(); } }
   })();
   return { renderNow: () => frame_(true) };
 }
@@ -379,7 +382,7 @@ function legendMat(text, kind) {
 }
 
 function pcbTexture(keys, W, D) {
-  const S = 120; // px par unité
+  const S = 80; // px par unité
   const c = document.createElement('canvas');
   c.width = W * S; c.height = D * S;
   const x = c.getContext('2d');
@@ -429,7 +432,7 @@ function dotTexture() {
 
 // lignes de niveau (marching squares sur un champ de bruit lisse)
 function topoTexture() {
-  const W = 3072, H = 1468, GX = 300, GY = 144;
+  const W = 2048, H = 980, GX = 180, GY = 86;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -439,8 +442,8 @@ function topoTexture() {
   const field = [];
   for (let j = 0; j <= GY; j++) { field[j] = []; for (let i = 0; i <= GX; i++) field[j][i] = f(i, j); }
   const sx = W / GX, sy = H / GY;
-  x.lineWidth = 3; x.lineCap = 'round';
-  for (let lvl = -1.6; lvl <= 1.8; lvl += 0.14) {
+  x.lineWidth = 2.4; x.lineCap = 'round';
+  for (let lvl = -1.6; lvl <= 1.8; lvl += 0.17) {
     x.strokeStyle = Math.abs(lvl % 0.7) < 0.08 ? 'rgba(235,235,240,.55)' : 'rgba(235,235,240,.3)';
     x.beginPath();
     for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
@@ -464,7 +467,7 @@ function topoTexture() {
 }
 
 function backdropTexture() {
-  const W = 2400, H = 1200;
+  const W = 1600, H = 800;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -477,10 +480,10 @@ function backdropTexture() {
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   // grille fine
   x.strokeStyle = 'rgba(255,255,255,.05)'; x.lineWidth = 2;
-  for (let i = 0; i < W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
-  for (let j = 0; j < H; j += 60) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+  for (let i = 0; i < W; i += 40) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let j = 0; j < H; j += 40) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
   // grand logo en contour
-  x.font = '900 520px "Unbounded", sans-serif';
+  x.font = '900 350px "Unbounded", sans-serif';
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.09)';
   x.strokeText('VORTEX', W * 0.52, H * 0.42);

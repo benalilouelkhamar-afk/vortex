@@ -11,8 +11,6 @@ export const STORE = {
   instagram: 'vortex___ma',
   currency: 'DH',
   delivery: 'Livraison partout au Maroc',
-  // Design de la page d'accueil : 'vortex' | 'clavier' | 'galerie' | 'cinema'
-  hero: 'vortex',
 };
 
 export const CATEGORIES = [
